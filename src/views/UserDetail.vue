@@ -1,5 +1,5 @@
 <template>
-  <div class="h-screen w-full overflow-hidden flex m-0 p-0">
+  <div class="h-screen w-full overflow-hidden m-0 p-0">
     <!-- Sidebar - Kullanıcı profili ile -->
     <Sidebar 
       :sidebarOpen="sidebarOpen" 
@@ -15,90 +15,82 @@
          @click="sidebarOpen = false"
          class="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"></div>
 
-    <!-- MODAL -->
-    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div class="bg-white w-full max-w-4xl rounded-lg p-4 md:p-6 shadow-xl relative flex flex-col lg:flex-row gap-4 md:gap-6 max-h-[90vh] overflow-y-auto">
-        
-        <!-- Kapatma Butonu -->
-        <button @click="closeModal" class="absolute top-2 right-2 md:top-4 md:right-4 text-gray-500 hover:text-black text-xl font-bold">
-          ×
-        </button>
-
-        <!-- Post İçeriği -->
-        <div class="w-full lg:w-1/2 lg:pr-2">
-          <h2 class="text-base md:text-lg font-bold mb-2 md:mb-4 pr-8">{{ selectedPost?.title }}</h2>
-          <p class="text-sm text-gray-700 whitespace-pre-line">
-            {{ selectedPost?.body }}
-          </p>
-        </div>
-
-        <!-- Yorumlar -->
-        <div class="w-full lg:w-1/2 lg:pl-2 lg:border-l pt-4 lg:pt-0">
-          <h3 class="text-sm md:text-md font-semibold mb-2 md:mb-4">Comments</h3>
-          <div class="space-y-3 md:space-y-4">
-            <div v-for="comment in selectedComments" :key="comment.id" class="flex items-start gap-2">
-              <img :src="comment.avatar" class="w-6 h-6 md:w-8 md:h-8 rounded-full cursor-default select-none flex-shrink-0" />
-              <div class="min-w-0 flex-1">
-                <p class="text-xs md:text-sm font-semibold truncate">{{ comment.name }}</p>
-                <p class="text-xs text-gray-600 break-words">{{ comment.body }}</p>
-              </div>
+    <!-- Content - Sidebar genişliği kadar margin ver -->
+    <main class="ml-[180px] h-screen flex flex-col bg-gray-50">
+      <!-- Fixed Navbar -->
+      <nav class="bg-white border-b border-gray-200 px-6 py-4 sticky top-0 z-30">
+        <div class="flex items-center justify-between">
+          <!-- Left Side - Back Button & User Name -->
+          <div class="flex items-center space-x-4">
+            <button @click="$router.push('/')" class="text-sm font-semibold text-gray-700 flex items-center hover:text-purple-600 transition-colors">
+              <span class="mr-2">←</span> Go Home
+            </button>
+            <div class="h-6 w-px bg-gray-300"></div>
+            <h1 class="text-xl font-semibold text-gray-900">{{ user.name }}</h1>
+          </div>
+          
+          <!-- Right Side - Current User Info -->
+          <div class="flex items-center space-x-3">
+            <img 
+              :src="currentUserPhoto" 
+              :alt="currentUser.name"
+              class="w-10 h-10 rounded-full object-cover border-2 border-purple-200"
+            />
+            <div class="flex flex-col">
+              <span class="text-sm font-medium text-gray-900">{{ currentUser.name }}</span>
+              <span class="text-xs text-gray-500">{{ currentUser.email }}</span>
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </nav>
 
-    <!-- Content - Flexbox ile tam genişlik -->
-    <main class="flex-1 h-screen overflow-y-auto bg-gray-50">
-      <div class="p-4 w-full overflow-x-hidden box-border">
-        <!-- Mobile menu button -->
-        <div class="lg:hidden mb-4">
-          <button @click="sidebarOpen = !sidebarOpen" 
-                  class="p-2 text-purple-700 hover:text-purple-900 focus:outline-none">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-        </div>
+      <!-- Scrollable Content -->
+      <div class="flex-1 overflow-y-auto">
+        <div class="p-4 w-full overflow-x-hidden box-border">
+          <!-- Mobile menu button -->
+          <div class="lg:hidden mb-4">
+            <button @click="sidebarOpen = !sidebarOpen" 
+                    class="p-2 text-purple-700 hover:text-purple-900 focus:outline-none">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
 
-        <button @click="$router.push('/')" class="mb-4 text-sm font-semibold text-gray-700 flex items-center hover:text-purple-600 transition-colors">
-          <span class="mr-2">←</span> Go Home
-        </button>
+          <!-- Loading State -->
+          <div v-if="loading" class="flex justify-center items-center h-64">
+            <div class="animate-spin rounded-full h-32 w-32 border-b-2 border-purple-700"></div>
+          </div>
 
-        <!-- Loading State -->
-        <div v-if="loading" class="flex justify-center items-center h-64">
-          <div class="animate-spin rounded-full h-32 w-32 border-b-2 border-purple-700"></div>
-        </div>
+          <!-- Error State -->
+          <div v-else-if="error" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+            <strong class="font-bold">Hata!</strong>
+            <span class="block sm:inline"> {{ error }}</span>
+          </div>
 
-        <!-- Error State -->
-        <div v-else-if="error" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-          <strong class="font-bold">Hata!</strong>
-          <span class="block sm:inline"> {{ error }}</span>
-        </div>
+          <!-- Content -->
+          <div v-else>
+            <!-- TODOS COMPONENT -->
+            <TodosList 
+              v-if="tab === 'todos'" 
+              :todos="todos"
+              :userId="userId"
+              @update-todo="updateTodoStatus"
+            />
 
-        <!-- Content -->
-        <div v-else>
-          <!-- TODOS COMPONENT -->
-          <TodosList 
-            v-if="tab === 'todos'" 
-            :todos="todos"
-            :userId="userId"
-            @update-todo="updateTodoStatus"
-          />
+            <!-- POSTS COMPONENT -->
+            <PostsList 
+              v-if="tab === 'posts'" 
+              :posts="posts"
+            />
 
-          <!-- POSTS COMPONENT -->
-          <PostsList 
-            v-if="tab === 'posts'" 
-            :posts="posts"
-            @open-post-modal="openPostModal"
-          />
-
-          <!-- ALBUMS COMPONENT -->
-          <AlbumsList 
-            v-if="tab === 'albums'" 
-            :albums="albums"
-            :userId="userId"
-          />
+            <!-- ALBUMS COMPONENT -->
+            <AlbumsList 
+              v-if="tab === 'albums'" 
+              :albums="albums"
+              :userId="userId"
+            />
+          </div>
         </div>
       </div>
     </main>
@@ -118,6 +110,7 @@ import { userApi } from '../services/userApi.js';
 import { todosApi } from '../services/todosApi.js';
 import { postsApi } from '../services/postsApi.js';
 import { albumsApi } from '../services/albumsApi.js';
+import { authApi } from '../services/authApi.js';
 
 const route = useRoute();
 const router = useRouter();
@@ -151,10 +144,9 @@ const posts = ref([]);
 const albums = ref([]);
 const userPhoto = ref('');
 
-// Modal işlemleri
-const showModal = ref(false);
-const selectedPost = ref(null);
-const selectedComments = ref([]);
+// Current user info for navbar
+const currentUser = ref({});
+const currentUserPhoto = ref('');
 
 // Tab değişimi için handler
 const handleTabChange = (newTab) => {
@@ -187,26 +179,6 @@ watch(tab, (newTab) => {
   localStorage.setItem(`user-${userId}-active-tab`, newTab);
 });
 
-// Post modal işlemleri
-const openPostModal = async (post) => {
-  try {
-    selectedPost.value = post;
-    showModal.value = true;
-    sidebarOpen.value = false;
-    
-    selectedComments.value = await postsApi.getCommentsByPostId(post.id);
-  } catch (err) {
-    console.error('Error loading comments:', err);
-    error.value = 'Yorumlar yüklenirken hata oluştu.';
-  }
-};
-
-const closeModal = () => {
-  showModal.value = false;
-  selectedPost.value = null;
-  selectedComments.value = [];
-};
-
 // Todo status management
 const updateTodoStatus = async (todoId, isCompleted) => {
   try {
@@ -229,6 +201,18 @@ const updateTodoStatus = async (todoId, isCompleted) => {
 };
 
 // Veri yükleme fonksiyonları
+const loadCurrentUser = async () => {
+  try {
+    const authUser = authApi.getCurrentUser();
+    if (authUser) {
+      currentUser.value = authUser;
+      currentUserPhoto.value = userApi.getUserPhoto(authUser.id);
+    }
+  } catch (err) {
+    console.error('Current user yüklenemedi:', err);
+  }
+};
+
 const loadUserData = async () => {
   try {
     user.value = await userApi.getUserById(userId);
@@ -283,6 +267,7 @@ const loadAllData = async () => {
     
     // Paralel olarak tüm verileri yükle
     await Promise.all([
+      loadCurrentUser(),
       loadUserData(),
       loadTodos(),
       loadPosts(),
@@ -301,3 +286,7 @@ onMounted(() => {
   loadAllData();
 });
 </script>
+
+<style scoped>
+/* UserDetail specific styles */
+</style>
